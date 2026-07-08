@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>OHL Depth Charts 2026-27</title>
+<style>
+  :root {
+    --ice: #eef4f8;
+    --ice-line: #c7d8e4;
+    --navy: #0b2545;
+    --red: #c8102e;
+    --steel: #5b7a99;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    background: var(--ice);
+    color: var(--navy);
+  }
+  header {
+    background: var(--navy);
+    color: white;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    letter-spacing: 0.03em;
+  }
+  header h1 span {
+    color: #f2c94c;
+  }
+  select {
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: none;
+    background: white;
+    color: var(--navy);
+    min-width: 220px;
+  }
+  .search-wrap {
+    max-width: 900px;
+    margin: 20px auto 0;
+    padding: 0 20px;
+    position: relative;
+  }
+  #playerSearch {
+    width: 100%;
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 10px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--ice-line);
+    background: white;
+    color: var(--navy);
+  }
+  #playerSearch:focus {
+    outline: 2px solid var(--steel);
+  }
+  .search-results {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    top: 100%;
+    background: white;
+    border: 1px solid var(--ice-line);
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+    box-shadow: 0 6px 16px rgba(11,37,69,0.15);
+    max-height: 340px;
+    overflow-y: auto;
+    z-index: 20;
+    display: none;
+  }
+  .search-results.open {
+    display: block;
+  }
+  .search-result {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--ice-line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+  .search-result:last-child { border-bottom: none; }
+  .search-result:hover, .search-result.active {
+    background: var(--ice);
+  }
+  .search-result .sr-name {
+    font-weight: bold;
+    color: var(--navy);
+  }
+  .search-result .sr-meta {
+    color: var(--steel);
+    font-size: 0.78rem;
+  }
+  .search-empty {
+    padding: 14px;
+    color: var(--steel);
+    font-size: 0.85rem;
+    text-align: center;
+  }
+  .player.highlighted {
+    outline: 2px solid var(--red);
+    outline-offset: 1px;
+    animation: flash-highlight 1.6s ease-out;
+  }
+  @keyframes flash-highlight {
+    0% { background: #fde8ea; }
+    100% { background: var(--ice); }
+  }
+  main {
+    max-width: 900px;
+    margin: 32px auto;
+    padding: 0 20px;
+  }
+  .rink {
+    background: white;
+    border: 3px solid var(--navy);
+    border-radius: 40px;
+    padding: 32px;
+    position: relative;
+  }
+  .rink::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 32px;
+    right: 32px;
+    border-top: 2px dashed var(--red);
+    opacity: 0.35;
+  }
+  .team-name {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    margin-bottom: 24px;
+    color: var(--navy);
+  }
+  .row-label {
+    text-align: center;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--steel);
+    margin: 20px 0 8px;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 6px;
+  }
+  .d-line {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 6px;
+  }
+  .g-line {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px;
+  }
+  .pos-col h3 {
+    text-align: center;
+    margin: 0 0 6px;
+    font-size: 0.9rem;
+    color: var(--red);
+    letter-spacing: 0.08em;
+  }
+  .player {
+    background: var(--ice);
+    border: 1px solid var(--ice-line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 0.92rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .player .rank {
+    color: var(--steel);
+    font-size: 0.75rem;
+    margin-right: 6px;
+  }
+  .player .shoots {
+    font-size: 0.7rem;
+    color: white;
+    background: var(--steel);
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+  .player a {
+    color: var(--navy);
+    text-decoration: none;
+  }
+  .player a:hover {
+    text-decoration: underline;
+    color: var(--red);
+  }
+  .player .unverified::after {
+    content: " ?";
+    color: var(--steel);
+    font-size: 0.7rem;
+  }
+  .goalie {
+    text-align: center;
+    background: var(--ice);
+    border: 1px solid var(--ice-line);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 0.92rem;
+  }
+  .goalie a {
+    color: var(--navy);
+    text-decoration: none;
+  }
+  .goalie a:hover {
+    text-decoration: underline;
+    color: var(--red);
+  }
+  .legend {
+    max-width: 900px;
+    margin: 0 auto 12px;
+    padding: 0 20px;
+    font-size: 0.8rem;
+    color: var(--steel);
+  }
+  .mode-toggle {
+    max-width: 900px;
+    margin: 16px auto 0;
+    padding: 0 20px;
+    display: flex;
+    gap: 8px;
+  }
+  .mode-toggle button {
+    font-family: inherit;
+    font-size: 0.85rem;
+    padding: 8px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ice-line);
+    background: white;
+    color: var(--steel);
+    cursor: pointer;
+  }
+  .mode-toggle button.active {
+    background: var(--navy);
+    color: white;
+    border-color: var(--navy);
+  }
+  .compare-selects {
+    max-width: 900px;
+    margin: 16px auto 0;
+    padding: 0 20px;
+    display: flex;
+    gap: 16px;
+  }
+  .compare-selects select {
+    flex: 1;
+  }
+  .compare-rink {
+    background: white;
+    border: 3px solid var(--navy);
+    border-radius: 24px;
+    padding: 0 0 24px;
+    margin-top: 20px;
+  }
+  .compare-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: white;
+    border-radius: 21px 21px 0 0;
+    overflow: hidden;
+  }
+  .compare-header {
+    display: grid;
+    grid-template-columns: 1fr 32px 1fr;
+    align-items: center;
+  }
+  .compare-header .th-team {
+    padding: 16px 18px;
+    font-weight: bold;
+    font-size: 1.1rem;
+    color: white;
+  }
+  .compare-header .th-team.right { text-align: right; }
+  .compare-tally {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--steel);
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--ice-line);
+  }
+  .compare-tally strong {
+    color: var(--navy);
+  }
+  .compare-body {
+    padding: 0 24px;
+  }
+  .compare-section-label {
+    text-align: center;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--steel);
+    margin: 20px 0 8px;
+    border-top: 1px dashed var(--ice-line);
+    padding-top: 12px;
+  }
+  .compare-section-label:first-child {
+    border-top: none;
+    padding-top: 0;
+    margin-top: 0;
+  }
+  .compare-row {
+    display: grid;
+    grid-template-columns: 1fr 32px 1fr;
+    position: relative;
+  }
+  .compare-row::before {
+    content: "";
+    position: absolute;
+    left: -24px;
+    right: -24px;
+    top: 0;
+    bottom: 0;
+    background: var(--line-shade, transparent);
+    z-index: 0;
+  }
+  .compare-row > * {
+    position: relative;
+    z-index: 1;
+  }
+  .compare-cell {
+    padding: 10px 12px;
+  }
+  .compare-cell.left { text-align: right; }
+  .compare-vs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .compare-pos {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: var(--steel);
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+  }
+  .compare-pos svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: var(--steel);
+    stroke-width: 1.6;
+  }
+  .compare-cell a {
+    color: var(--navy);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .compare-cell a:hover {
+    text-decoration: underline;
+    color: var(--red);
+  }
+  .compare-cell a.unverified::after {
+    content: " ?";
+    color: var(--steel);
+    font-size: 0.7rem;
+  }
+  .compare-cell.empty {
+    color: var(--steel);
+    font-size: 0.8rem;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>OHL Depth Charts <span>2026-27</span></h1>
+  <select id="teamSelect"></select>
+</header>
+<div class="search-wrap">
+  <input type="text" id="playerSearch" placeholder="Search any player across all 20 teams..." autocomplete="off">
+  <div class="search-results" id="searchResults"></div>
+</div>
+<div class="legend">Click any player to open their Elite Prospects page. Names with a <strong>?</strong> link to an Elite Prospects search (exact profile not yet confirmed).</div>
+<div id="loadStatus" style="max-width:900px;margin:16px auto 0;padding:0 20px;font-size:0.85rem;color:var(--steel);text-align:center;">Loading live roster data…</div>
+<div class="mode-toggle">
+  <button id="modeSingle" class="active">View team</button>
+  <button id="modeCompare">Compare teams</button>
+</div>
+<div class="compare-selects" id="compareSelects" style="display:none;">
+  <select id="teamSelectA"></select>
+  <select id="teamSelectB"></select>
+</div>
+<main>
+  <div class="rink" id="chart"></div>
+  <div class="compare-rink" id="compareChart" style="display:none;"></div>
+</main>
+
+<script>
+const SPREADSHEET_ID = "1SrsUDbfKPfxCIdzR8ea0XvNRMDPY2JKXAvM2xlcbpo4";
+
+const TEAM_NAMES = ["Barrie Colts", "Brampton Steelheads", "Brantford Bulldogs", "Erie Otters", "Flint Firebirds", "Guelph Storm", "Kingston Frontenacs", "Kitchener Rangers", "London Knights", "Niagara Icedogs", "North Bay Battalion", "Oshawa Generals", "Ottawa 67's", "Owen Sound Attack", "Peterborough Petes", "Saginaw Spirit", "Sarnia Sting", "Soo Greyhounds", "Sudbury Wolves", "Windsor Spitfires"];
+
+const nameUrlLookup = {"Barrie Colts|carter lowe": "https://www.eliteprospects.com/player/814960/carter-lowe", "Barrie Colts|nicholas desiderio": "https://www.eliteprospects.com/player/914154/nicholas-desiderio", "Barrie Colts|luc gauvreau": "https://www.eliteprospects.com/player/889665/luc-gauvreau", "Barrie Colts|jonah mccormick": "https://www.eliteprospects.com/player/1044357/jonah-mccormick", "Barrie Colts|eamon edgar": "https://www.eliteprospects.com/player/978971/eamon-edgar", "Barrie Colts|alex sementsov": "https://www.eliteprospects.com/player/993104/aleksandr-sementsov", "Barrie Colts|william schneid": "https://www.eliteprospects.com/player/868771/william-schneid", "Barrie Colts|sebastian mogull": "https://www.eliteprospects.com/player/920251/sebastian-mogull", "Barrie Colts|justin handsor": "https://www.eliteprospects.com/player/750967/justin-handsor", "Barrie Colts|teague vader": "https://www.eliteprospects.com/player/881099/teague-vader", "Barrie Colts|lucas matheson": "https://www.eliteprospects.com/player/1047667/lucas-matheson", "Barrie Colts|evan passmore": "https://www.eliteprospects.com/player/880891/evan-passmore", "Barrie Colts|ethan armstrong": "https://www.eliteprospects.com/player/906000/ethan-armstrong", "Barrie Colts|luke howard": "https://www.eliteprospects.com/player/905938/luke-howard", "Barrie Colts|marc ruggere": "https://www.eliteprospects.com/player/1001162/marc-ruggere", "Barrie Colts|arvin jaswal": "https://www.eliteprospects.com/player/897792/arvin-jaswal", "Brampton Steelheads|nathan amidovski": "https://www.eliteprospects.com/player/942118/nathan-amidovski", "Brampton Steelheads|sam black": "https://www.eliteprospects.com/player/881030/sam-black", "Brampton Steelheads|ty daniels": "https://www.eliteprospects.com/player/887884/ty-daniels", "Brampton Steelheads|jack yates": "https://www.eliteprospects.com/player/876669/jack-yates", "Brampton Steelheads|troy patton": "https://www.eliteprospects.com/player/941619/troy-patton", "Brampton Steelheads|matej stankoven": "https://www.eliteprospects.com/player/937120/matej-stankoven", "Brampton Steelheads|manual amado": "https://www.eliteprospects.com/player/897400/manuel-amado", "Brampton Steelheads|keaton ardagh": "https://www.eliteprospects.com/player/987206/keaton-ardagh", "Brampton Steelheads|jaxon williams": "https://www.eliteprospects.com/player/861652/jaxon-williams", "Brampton Steelheads|macgregor richmond": "https://www.eliteprospects.com/player/722769/macgregor-richmond", "Brampton Steelheads|mason roy": "https://www.eliteprospects.com/player/888195/mason-roy", "Brampton Steelheads|reed gee": "https://www.eliteprospects.com/player/880429/reed-gee", "Brampton Steelheads|luke dragusica": "https://www.eliteprospects.com/player/814149/luke-dragusica", "Brampton Steelheads|carter hicks": "https://www.eliteprospects.com/player/897401/carter-hicks", "Brampton Steelheads|zach nyman": "https://www.eliteprospects.com/player/628139/zachary-nyman", "Brampton Steelheads|peter green": "https://www.eliteprospects.com/player/987181/peter-green", "Brampton Steelheads|owen cartwright": "https://www.eliteprospects.com/player/897532/owen-cartwright", "Brampton Steelheads|luke johnson": "https://www.eliteprospects.com/player/979009/luke-johnson", "Brantford Bulldogs|jake o'brien": "https://www.eliteprospects.com/player/577215/jake-o-brien", "Brantford Bulldogs|nikolas rossetto": "https://www.eliteprospects.com/player/911656/nikolas-rossetto", "Brantford Bulldogs|benjamin carr": "https://www.eliteprospects.com/player/966264/benjamin-carr", "Brantford Bulldogs|dylan tsherna": "https://www.eliteprospects.com/player/968291/dylan-tsherna", "Brantford Bulldogs|jeremy freeman": "https://www.eliteprospects.com/player/936782/jeremy-freeman", "Brantford Bulldogs|heath bogart": "https://www.eliteprospects.com/player/897734/heath-bogart", "Brantford Bulldogs|david buchman": "https://www.eliteprospects.com/player/966263/david-buchman", "Brantford Bulldogs|jace luchanko": "https://www.eliteprospects.com/player/1047105/jace-luchanko", "Erie Otters|mclean agrette": "https://www.eliteprospects.com/player/960729/mclean-agrette", "Erie Otters|ritter coombs": "https://www.eliteprospects.com/player/856335/ritter-coombs", "Erie Otters|ulysses lombardi": "https://www.eliteprospects.com/player/987155/ulysses-lombardi", "Erie Otters|kase kamzik": "https://www.eliteprospects.com/player/862022/kase-kamzik", "Erie Otters|colin kennedy": "https://www.eliteprospects.com/player/1033899/colin-kennedy", "Erie Otters|kayden edwards": "https://www.eliteprospects.com/player/897509/kayden-edwards", "Erie Otters|michael dec": "https://www.eliteprospects.com/player/897642/michael-dec", "Erie Otters|tyler cooper": "https://www.eliteprospects.com/player/947637/tyler-cooper", "Erie Otters|julius saari": "https://www.eliteprospects.com/player/864166/julius-saari", "Erie Otters|blake gowan": "https://www.eliteprospects.com/player/887104/blake-gowan", "Erie Otters|michael d'alessio": "https://www.eliteprospects.com/player/628144/michael-d-alessio", "Erie Otters|nick frasca": "https://www.eliteprospects.com/player/916540/nick-frasca", "Erie Otters|lucas ambrosio": "https://www.eliteprospects.com/player/897478/lucas-ambrosio", "Erie Otters|jake prunty": "https://www.eliteprospects.com/player/978951/jake-prunty", "Erie Otters|david egorov": "https://www.eliteprospects.com/player/716357/david-egorov", "Erie Otters|tanner gibson": "https://www.eliteprospects.com/player/1049251/tanner-gibson", "Flint Firebirds|ryland cunningham": "https://www.eliteprospects.com/player/890447/ryland-cunningham", "Flint Firebirds|xavier tessier": "https://www.eliteprospects.com/player/876711/xavier-tessier", "Flint Firebirds|jimmy lombardi": "https://www.eliteprospects.com/player/577212/jimmy-lombardi", "Flint Firebirds|josh colosimo": "https://www.eliteprospects.com/player/597687/joshua-colosimo", "Flint Firebirds|bryson morgan": "https://www.eliteprospects.com/player/897522/bryson-morgan", "Flint Firebirds|cole guizzetti": "https://www.eliteprospects.com/player/1052713/cole-guizzetti", "Flint Firebirds|charlie murata": "https://www.eliteprospects.com/player/987179/charlie-murata", "Flint Firebirds|dryden allen": "https://www.eliteprospects.com/player/577174/dryden-allen", "Flint Firebirds|christian colosimo": "https://www.eliteprospects.com/player/976477/christian-colosimo", "Flint Firebirds|rylan fellinger": "https://www.eliteprospects.com/player/871042/rylan-fellinger", "Flint Firebirds|james paul": "https://www.eliteprospects.com/player/905984/james-paul", "Flint Firebirds|chase schulberger": "https://www.eliteprospects.com/player/996124/chase-schulberger", "Flint Firebirds|mason courville": "https://www.eliteprospects.com/player/936918/mason-courville", "Guelph Storm|illia shybinskyi": "https://www.eliteprospects.com/player/1047567/illia-shybinskyi", "Guelph Storm|parker snelgrove": "https://www.eliteprospects.com/player/881074/parker-snelgrove", "Guelph Storm|hunter mckenzie": "https://www.eliteprospects.com/player/800088/hunter-mckenzie", "Guelph Storm|carter stevens": "https://www.eliteprospects.com/player/876675/carter-stevens", "Guelph Storm|joshua avery": "https://www.eliteprospects.com/player/747996/joshua-avery", "Guelph Storm|leo serlin": "https://www.eliteprospects.com/player/827941/leo-serlin", "Guelph Storm|jaakko wycisk": "https://www.eliteprospects.com/player/701479/jaakko-wycisk", "Guelph Storm|grant spada": "https://www.eliteprospects.com/player/888277/grant-spada", "Guelph Storm|eric frossard": "https://www.eliteprospects.com/player/897392/eric-frossard", "Guelph Storm|rylan singh": "https://www.eliteprospects.com/player/577218/rylan-singh", "Guelph Storm|rowan topp": "https://www.eliteprospects.com/player/618962/rowan-topp", "Guelph Storm|patrick babin": "https://www.eliteprospects.com/player/887886/patrick-babin", "Guelph Storm|zachary jovanovski": "https://www.eliteprospects.com/player/881931/zachary-jovanovski", "Guelph Storm|colin ellsworth": "https://www.eliteprospects.com/player/897538/colin-ellsworth", "Kingston Frontenacs|tomas pobezal": "https://www.eliteprospects.com/player/619034/tomas-pobezal", "Kingston Frontenacs|nolan buttar": "https://www.eliteprospects.com/player/890435/nolan-buttar", "Kingston Frontenacs|riley clark": "https://www.eliteprospects.com/player/985448/riley-clark", "Kingston Frontenacs|camden mccuaig": "https://www.eliteprospects.com/player/876734/camden-mccuaig", "Kingston Frontenacs|alex mclean": "https://www.eliteprospects.com/player/628100/alex-mclean", "Kingston Frontenacs|aleks kulemin": "https://www.eliteprospects.com/player/1092115/aleks-kulemin", "Kingston Frontenacs|matthew frost": "https://www.eliteprospects.com/player/679510/matthew-frost", "Kingston Frontenacs|logan prud'homme": "https://www.eliteprospects.com/player/967703/logan-prud-homme", "Kingston Frontenacs|roman vanacker": "https://www.eliteprospects.com/player/998134/roman-vanacker", "Kingston Frontenacs|alex misiak": "https://www.eliteprospects.com/player/619031/alex-misiak", "Kingston Frontenacs|nolan snyder": "https://www.eliteprospects.com/player/701443/nolan-snyder", "Kingston Frontenacs|landon wright": "https://www.eliteprospects.com/player/839646/landon-wright", "Kingston Frontenacs|adam kelly": "https://www.eliteprospects.com/player/878549/adam-kelly", "Kingston Frontenacs|ty robar": "https://www.eliteprospects.com/player/701491/ty-robar", "Kingston Frontenacs|matthew henderson": "https://www.eliteprospects.com/player/701360/matthew-henderson", "Kingston Frontenacs|andre mondoux": "https://www.eliteprospects.com/player/890383/andre-mondoux", "Kingston Frontenacs|niko krmpotic": "https://www.eliteprospects.com/player/888237/niko-krmpotic", "Kingston Frontenacs|lukas moore": "https://www.eliteprospects.com/player/890365/lukas-moore", "Kingston Frontenacs|shane roche": "https://www.eliteprospects.com/player/1048280/shane-roche", "Kingston Frontenacs|gavin betts": "https://www.eliteprospects.com/player/890461/gavin-betts", "Kitchener Rangers|andrew vermeulen": "https://www.eliteprospects.com/player/800107/andrew-vermeulen", "Kitchener Rangers|jack labrash": "https://www.eliteprospects.com/player/876228/jack-labrash", "Kitchener Rangers|luca romano": "https://www.eliteprospects.com/player/905997/luca-romano", "Kitchener Rangers|matthew hlacar": "https://www.eliteprospects.com/player/617226/matthew-hlacar", "Kitchener Rangers|avery anstis": "https://www.eliteprospects.com/player/617420/avry-anstis", "Kitchener Rangers|charlie puglisi": "https://www.eliteprospects.com/player/617416/charlie-puglisi", "Kitchener Rangers|cameron arquette": "https://www.eliteprospects.com/player/881042/cameron-arquette", "Kitchener Rangers|tanner lam": "https://www.eliteprospects.com/player/888247/tanner-lam", "Kitchener Rangers|cole crawford": "https://www.eliteprospects.com/player/1049430/cole-crawford", "Kitchener Rangers|alexander bileki": "https://www.eliteprospects.com/player/897430/alexander-bilecki", "Kitchener Rangers|alex forrest": "https://www.eliteprospects.com/player/1032811/alex-forrest", "Kitchener Rangers|andrew macniel": "https://www.eliteprospects.com/player/890367/andrew-macniel", "Kitchener Rangers|kaeden schneider": "https://www.eliteprospects.com/player/805219/kaden-schneider", "Kitchener Rangers|logan massimi": "https://www.eliteprospects.com/player/987218/logan-massimi", "Kitchener Rangers|jason schaubel": "https://www.eliteprospects.com/player/947639/jason-schaubel", "London Knights|jaxon cover": "https://www.eliteprospects.com/player/981320/jaxon-cover", "London Knights|anthony thomas-maroon": "https://www.eliteprospects.com/player/906437/anthony-thomas-maroon", "London Knights|evan van gorp": "https://www.eliteprospects.com/player/879069/evan-van-gorp", "London Knights|rene van bommel": "https://www.eliteprospects.com/player/879156/rene-van-bommel", "London Knights|mikhail zakharov": "https://www.eliteprospects.com/player/996510/mikhail-zakharov", "London Knights|jake ritson": "https://www.eliteprospects.com/player/1038674/jake-ritson", "London Knights|ryan brown": "https://www.eliteprospects.com/player/897588/ryan-brown", "London Knights|cohen bidgood": "https://www.eliteprospects.com/player/752678/cohen-bidgood", "London Knights|thomas zocco": "https://www.eliteprospects.com/player/617225/thomas-zocco", "London Knights|eloan le gallic": "https://www.eliteprospects.com/player/701370/eloan-le-gallic", "London Knights|caleb mitchell": "https://www.eliteprospects.com/player/628140/caleb-mitchell", "London Knights|jacob xu": "https://www.eliteprospects.com/player/577188/jacob-xu", "London Knights|maxim sokolovsky": "https://www.eliteprospects.com/player/896007/maksim-sokolovskii", "London Knights|henry brzustewicz": "https://www.eliteprospects.com/player/576953/henry-brzustewicz", "London Knights|linus funck": "https://www.eliteprospects.com/player/866570/linus-funck", "London Knights|jacob vandeven": "https://www.eliteprospects.com/player/897709/jacob-vandeven", "London Knights|cooper mcaslan": "https://www.eliteprospects.com/player/1022082/cooper-mcaslan", "London Knights|alexei medvedev": "https://www.eliteprospects.com/player/970366/alexei-medvedev", "London Knights|sebastian gatto": "https://www.eliteprospects.com/player/798356/sebastian-gatto", "Niagara Icedogs|ivan galiyanov": "https://www.eliteprospects.com/player/577208/ivan-galiyanov", "Niagara Icedogs|jared langdon": "https://www.eliteprospects.com/player/577194/jared-langdon", "Niagara Icedogs|ryerson edgar": "https://www.eliteprospects.com/player/1049432/ryerson-edgar", "Niagara Icedogs|blake munnings": "https://www.eliteprospects.com/player/968474/blake-munnings", "Niagara Icedogs|blake barnes": "https://www.eliteprospects.com/player/897420/blake-barnes", "Niagara Icedogs|max lappan": "https://www.eliteprospects.com/player/1059176/max-lappan", "North Bay Battalion|ryder carey": "https://www.eliteprospects.com/player/887869/ryder-carey", "North Bay Battalion|nolan laird": "https://www.eliteprospects.com/player/881297/nolan-laird", "North Bay Battalion|jax pereira": "https://www.eliteprospects.com/player/987207/jax-pereira", "North Bay Battalion|parker vaughan": "https://www.eliteprospects.com/player/897708/parker-vaughan", "North Bay Battalion|yevgeni dubrovtsev": "https://www.eliteprospects.com/player/895950/yevgeni-dubrovtsev", "North Bay Battalion|shamar moses": "https://www.eliteprospects.com/player/905970/shamar-moses", "North Bay Battalion|camryn warren": "https://www.eliteprospects.com/player/701379/camryn-warren", "North Bay Battalion|arseni pronin": "https://www.eliteprospects.com/player/836567/arseni-pronin", "North Bay Battalion|aaron enright": "https://www.eliteprospects.com/player/876212/aaron-enright", "North Bay Battalion|carter kunopaski": "https://www.eliteprospects.com/player/985399/carter-kunopaski", "North Bay Battalion|alexander karmanov": "https://www.eliteprospects.com/player/1077286/alexander-karmanov", "North Bay Battalion|kent greer": "https://www.eliteprospects.com/player/876673/kent-greer", "North Bay Battalion|hayden barch": "https://www.eliteprospects.com/player/881106/hayden-barch", "North Bay Battalion|adrian manzo": "https://www.eliteprospects.com/player/897664/adrian-manzo", "North Bay Battalion|mike mcivor": "https://www.eliteprospects.com/player/862698/michael-mcivor", "Oshawa Generals|vadim smirnov": "https://www.eliteprospects.com/player/896018/vadim-smirnov", "Oshawa Generals|charlie hilton": "https://www.eliteprospects.com/player/692790/charles-hilton", "Oshawa Generals|jalen lobo": "https://www.eliteprospects.com/player/906216/jalen-lobo", "Oshawa Generals|mark pape": "https://www.eliteprospects.com/player/701438/mark-pape", "Oshawa Generals|aiden o'donnell": "https://www.eliteprospects.com/player/876318/aiden-o-donnell", "Oshawa Generals|ben cormier": "https://www.eliteprospects.com/player/710843/benjamin-cormier", "Oshawa Generals|rowan sang": "https://www.eliteprospects.com/player/783143/rowen-sang", "Oshawa Generals|brooks rogowski": "https://www.eliteprospects.com/player/915961/brooks-rogowski", "Oshawa Generals|sam roberts": "https://www.eliteprospects.com/player/1052027/sam-roberts", "Oshawa Generals|anthony figliomeni": "https://www.eliteprospects.com/player/916557/anthony-figliomeni", "Oshawa Generals|brady murnane": "https://www.eliteprospects.com/player/1004154/brady-murnane", "Oshawa Generals|brady blaseg": "https://www.eliteprospects.com/player/876714/brady-blaseg", "Oshawa Generals|leo laschon": "https://www.eliteprospects.com/player/862024/leo-laschon", "Oshawa Generals|anthony timmerman": "https://www.eliteprospects.com/player/690049/anthony-timmerman", "Oshawa Generals|artem frolov": "https://www.eliteprospects.com/player/836555/artyom-frolov", "Oshawa Generals|colin feeley": "https://www.eliteprospects.com/player/961410/colin-feeley", "Oshawa Generals|jaden cholette": "https://www.eliteprospects.com/player/618906/jaden-cholette", "Oshawa Generals|matthew humphries": "https://www.eliteprospects.com/player/628102/matthew-humphries", "Ottawa 67's|filip ekberg": "https://www.eliteprospects.com/player/689904/filip-ekberg", "Ottawa 67's|teddy spitznagel": "https://www.eliteprospects.com/player/693225/teddy-spitznagel", "Ottawa 67's|zach houben": "https://www.eliteprospects.com/player/881098/zach-houben", "Ottawa 67's|spencer bowes": "https://www.eliteprospects.com/player/876207/spencer-bowes", "Ottawa 67's|jaiden newton": "https://www.eliteprospects.com/player/750984/jaiden-newton", "Ottawa 67's|brayden krawczyk": "https://www.eliteprospects.com/player/906215/brayden-krawczyk", "Ottawa 67's|nic whitehead": "https://www.eliteprospects.com/player/577041/nic-whitehead", "Ottawa 67's|brock chitaroni": "https://www.eliteprospects.com/player/701350/brock-chitaroni", "Ottawa 67's|ondrej ruml": "https://www.eliteprospects.com/player/917727/ondrej-ruml", "Ottawa 67's|kaleb dietsch": "https://www.eliteprospects.com/player/888273/kaleb-dietsch", "Ottawa 67's|nolan jackson": "https://www.eliteprospects.com/player/918214/nolan-jackson", "Ottawa 67's|kohyn eshkawkogan": "https://www.eliteprospects.com/player/890491/kohyn-eshkawkogan", "Ottawa 67's|connor bewick": "https://www.eliteprospects.com/player/784713/connor-bewick", "Ottawa 67's|ryan white": "https://www.eliteprospects.com/player/577187/ryan-white", "Ottawa 67's|jaeden nelson": "https://www.eliteprospects.com/player/876200/jaeden-nelson", "Owen Sound Attack|nicolas sykora": "https://www.eliteprospects.com/player/737985/nicolas-sykora", "Owen Sound Attack|landon jackman": "https://www.eliteprospects.com/player/946967/landon-jackman", "Owen Sound Attack|wesley royston": "https://www.eliteprospects.com/player/814956/wesley-royston", "Owen Sound Attack|harry nansi": "https://www.eliteprospects.com/player/689878/harry-nansi", "Owen Sound Attack|max delisle": "https://www.eliteprospects.com/player/987217/max-delisle", "Owen Sound Attack|easton mikus": "https://www.eliteprospects.com/player/884400/easton-mikus", "Owen Sound Attack|jacob therrien": "https://www.eliteprospects.com/player/862693/jacob-therrien", "Owen Sound Attack|cole zurawski": "https://www.eliteprospects.com/player/628087/cole-zurawski", "Owen Sound Attack|elliot arnett": "https://www.eliteprospects.com/player/897523/elliot-arnett", "Owen Sound Attack|julian brown": "https://www.eliteprospects.com/player/679515/julian-brown", "Owen Sound Attack|ryerson leenders": "https://www.eliteprospects.com/player/597709/ryerson-leenders", "Owen Sound Attack|matthew koprowski": "https://www.eliteprospects.com/player/881149/matthew-koprowski", "Peterborough Petes|adam novotny": "https://www.eliteprospects.com/player/876572/adam-novotny", "Peterborough Petes|aiden young": "https://www.eliteprospects.com/player/881073/aiden-young", "Peterborough Petes|leon kolarik": "https://www.eliteprospects.com/player/745961/leon-kolarik", "Peterborough Petes|gerry dicunzolo": "https://www.eliteprospects.com/player/978931/gerry-dicunzolo", "Peterborough Petes|adam levac": "https://www.eliteprospects.com/player/876731/adam-levac", "Peterborough Petes|kaden mcgregor": "https://www.eliteprospects.com/player/701314/kaden-mcgregor", "Peterborough Petes|lukas karmiris": "https://www.eliteprospects.com/player/679702/lucas-karmiris", "Peterborough Petes|brody partridge": "https://www.eliteprospects.com/player/880420/brody-partridge", "Peterborough Petes|braydon mccallum": "https://www.eliteprospects.com/player/679707/braydon-mccallum", "Peterborough Petes|francis parish": "https://www.eliteprospects.com/player/897624/francis-parish", "Peterborough Petes|yanis lutz": "https://www.eliteprospects.com/player/951849/yanis-lutz", "Peterborough Petes|grayden strohack": "https://www.eliteprospects.com/player/862695/grayden-strohack", "Peterborough Petes|thanasi marentette": "https://www.eliteprospects.com/player/881014/thanasi-marentette", "Peterborough Petes|calum hartnell": "https://www.eliteprospects.com/player/876197/calum-hartnell", "Peterborough Petes|carson cameron": "https://www.eliteprospects.com/player/747988/carson-cameron", "Peterborough Petes|matthew perreault": "https://www.eliteprospects.com/player/966272/matthew-perreault", "Peterborough Petes|masen johnston": "https://www.eliteprospects.com/player/734399/masen-johnston", "Saginaw Spirit|bode stewart": "https://www.eliteprospects.com/player/722739/bode-stewart", "Saginaw Spirit|ryan hanrahan": "https://www.eliteprospects.com/player/701456/ryan-hanrahan", "Saginaw Spirit|juraj rausa": "https://www.eliteprospects.com/player/874045/juraj-rausa", "Saginaw Spirit|carson harmer": "https://www.eliteprospects.com/player/577210/carson-harmer", "Saginaw Spirit|brody pepoy": "https://www.eliteprospects.com/player/914141/brody-pepoy", "Saginaw Spirit|gensen geldart": "https://www.eliteprospects.com/player/701484/gensen-geldart", "Saginaw Spirit|dimian zhilkin": "https://www.eliteprospects.com/player/628093/dima-zhilkin", "Saginaw Spirit|jacob cloutier": "https://www.eliteprospects.com/player/876175/jacob-cloutier", "Saginaw Spirit|sawyer schmidt": "https://www.eliteprospects.com/player/1017987/sawyer-schmidt", "Saginaw Spirit|xander velliaris": "https://www.eliteprospects.com/player/931230/xander-velliaris", "Saginaw Spirit|josh glavin": "https://www.eliteprospects.com/player/879064/joshua-glavin", "Saginaw Spirit|graydon jones": "https://www.eliteprospects.com/player/752680/graydon-jones", "Saginaw Spirit|levi harper": "https://www.eliteprospects.com/player/747321/levi-harper", "Saginaw Spirit|blake barnes": "https://www.eliteprospects.com/player/897420/blake-barnes", "Saginaw Spirit|drew roscoe": "https://www.eliteprospects.com/player/701331/drew-roscoe", "Saginaw Spirit|stepan shurygin": "https://www.eliteprospects.com/player/1026865/stepan-shurygin", "Sarnia Sting|logan hawery": "https://www.eliteprospects.com/player/918218/logan-hawery", "Sarnia Sting|brenner lammens": "https://www.eliteprospects.com/player/1022121/brenner-lammens", "Sarnia Sting|parker holmes": "https://www.eliteprospects.com/player/876225/parker-holmes", "Sarnia Sting|carter chadwick": "https://www.eliteprospects.com/player/763472/carter-chadwick", "Sarnia Sting|brayden sisco": "https://www.eliteprospects.com/player/935833/braydon-sisco", "Sarnia Sting|alessandro di iorio": "https://www.eliteprospects.com/player/628142/alessandro-di-iorio", "Sarnia Sting|easton walos": "https://www.eliteprospects.com/player/862359/easton-walos", "Sarnia Sting|tyler challenger": "https://www.eliteprospects.com/player/906221/tyler-challenger", "Sarnia Sting|chase gaughan": "https://www.eliteprospects.com/player/617425/chase-gaughan", "Sarnia Sting|carson hall": "https://www.eliteprospects.com/player/726280/carson-hall", "Sarnia Sting|simon katolicky": "https://www.eliteprospects.com/player/917747/simon-katolicky", "Sarnia Sting|jack van volsen": "https://www.eliteprospects.com/player/577200/jack-van-volsen", "Sarnia Sting|matthew manza": "https://www.eliteprospects.com/player/905987/matthew-manza", "Sarnia Sting|sarvir jaworski": "https://www.eliteprospects.com/player/691185/sarvir-jaworski", "Sarnia Sting|myles dunn": "https://www.eliteprospects.com/player/968037/myles-dunn", "Sarnia Sting|cameron aucoin": "https://www.eliteprospects.com/player/577010/cameron-aucoin", "Sarnia Sting|adrian sgro": "https://www.eliteprospects.com/player/1048352/adrian-sgro", "Sarnia Sting|hughston hurt": "https://www.eliteprospects.com/player/764364/hughston-hurt", "Sarnia Sting|chase sewell": "https://www.eliteprospects.com/player/968019/chase-sewell", "Sarnia Sting|cole emerton": "https://www.eliteprospects.com/player/942117/cole-emerton", "Sarnia Sting|wyatt herres": "https://www.eliteprospects.com/player/750592/wyatt-herres", "Sarnia Sting|kaden aucoin": "https://www.eliteprospects.com/player/678283/kaden-aucoin", "Sarnia Sting|jacob reese": "https://www.eliteprospects.com/player/800060/jacob-reese", "Sarnia Sting|hunter solomon": "https://www.eliteprospects.com/player/881028/hunter-solomon", "Sarnia Sting|kale osipenko": "https://www.eliteprospects.com/player/876685/kale-osipenko", "Sarnia Sting|david healy": "https://www.eliteprospects.com/player/1020950/david-healy", "Soo Greyhounds|noah laus": "https://www.eliteprospects.com/player/701349/noah-laus", "Soo Greyhounds|tobias zvolensky": "https://www.eliteprospects.com/player/891168/tobias-zvolensky", "Soo Greyhounds|brady r smith": "https://www.eliteprospects.com/player/888245/brady-smith", "Soo Greyhounds|colin fitzgerald": "https://www.eliteprospects.com/player/628141/colin-fitzgerald", "Soo Greyhounds|christopher brown": "https://www.eliteprospects.com/player/911131/christopher-brown", "Soo Greyhounds|carson andrew": "https://www.eliteprospects.com/player/750585/carson-andrew", "Soo Greyhounds|ryan kaczynski": "https://www.eliteprospects.com/player/701313/ryan-kaczynski", "Soo Greyhounds|travis hayes": "https://www.eliteprospects.com/player/746864/travis-hayes", "Soo Greyhounds|jeremy martin": "https://www.eliteprospects.com/player/897649/jeremy-martin", "Soo Greyhounds|blake arrowsmith": "https://www.eliteprospects.com/player/785415/blake-arrowsmith", "Soo Greyhounds|jakub winkelhofer": "https://www.eliteprospects.com/player/902024/jakub-winkelhofer", "Soo Greyhounds|callum croskery": "https://www.eliteprospects.com/player/628088/callum-croskery", "Soo Greyhounds|harris pangretitsch": "https://www.eliteprospects.com/player/976483/harris-pangretitsch", "Soo Greyhounds|spencer evans": "https://www.eliteprospects.com/player/710866/spencer-evans", "Soo Greyhounds|landon miller": "https://www.eliteprospects.com/player/597861/landon-miller", "Sudbury Wolves|adam nemec": "https://www.eliteprospects.com/player/752383/adam-nemec", "Sudbury Wolves|daniel berehowsky": "https://www.eliteprospects.com/player/787510/daniel-berehowsky", "Sudbury Wolves|rowan henderson": "https://www.eliteprospects.com/player/881032/rowan-henderson", "Sudbury Wolves|carter kostuch": "https://www.eliteprospects.com/player/577211/carter-kostuch", "Sudbury Wolves|jan chovan": "https://www.eliteprospects.com/player/690439/jan-chovan", "Sudbury Wolves|hudson chitaroni": "https://www.eliteprospects.com/player/890429/hudson-chitaroni", "Sudbury Wolves|blake clayton": "https://www.eliteprospects.com/player/889645/blake-clayton", "Sudbury Wolves|brayden bennett": "https://www.eliteprospects.com/player/701363/brayden-bennett", "Sudbury Wolves|jc lemieux": "https://www.eliteprospects.com/player/890529/jean-cristoph-lemieux", "Sudbury Wolves|vladimir provorov": "https://www.eliteprospects.com/player/895824/vladimir-provorov", "Sudbury Wolves|ethan dean": "https://www.eliteprospects.com/player/897399/ethan-dean", "Sudbury Wolves|henry doucet": "https://www.eliteprospects.com/player/876712/henry-doucet", "Sudbury Wolves|hudson martin": "https://www.eliteprospects.com/player/918221/hudson-martin", "Sudbury Wolves|genc ula": "https://www.eliteprospects.com/player/978463/genc-ula", "Sudbury Wolves|brady smith": "https://www.eliteprospects.com/player/890508/brady-smith", "Sudbury Wolves|luca blonda": "https://www.eliteprospects.com/player/911642/luca-blonda", "Sudbury Wolves|trevor o'dell": "https://www.eliteprospects.com/player/905936/trevor-o-dell", "Sudbury Wolves|bjorn bronas": "https://www.eliteprospects.com/player/577013/bjorn-bronas", "Sudbury Wolves|paolo frasca": "https://www.eliteprospects.com/player/577204/paolo-frasca", "Windsor Spitfires|beksultan makysh": "https://www.eliteprospects.com/player/1011260/beksultan-makysh", "Windsor Spitfires|cole dubowsky": "https://www.eliteprospects.com/player/897248/cole-dubowsky", "Windsor Spitfires|ethan garden": "https://www.eliteprospects.com/player/617437/ethan-garden", "Windsor Spitfires|johnny mclaughlin": "https://www.eliteprospects.com/player/968256/johnny-mclaughlin", "Windsor Spitfires|caden harvey": "https://www.eliteprospects.com/player/617422/caden-harvey", "Windsor Spitfires|conor walton": "https://www.eliteprospects.com/player/911132/conor-walton", "Windsor Spitfires|andrew robinson": "https://www.eliteprospects.com/player/906007/andrew-robinson", "Windsor Spitfires|anthony christoforo": "https://www.eliteprospects.com/player/597708/anthony-cristoforo", "Windsor Spitfires|michael newlove": "https://www.eliteprospects.com/player/888217/michael-newlove"};
+
+function epSearchLink(name) {
+  return "https://www.eliteprospects.com/search/player?q=" + encodeURIComponent(name).replace(/%20/g, "+");
+}
+
+function lookupUrl(team, name) {
+  const key = team + "|" + name.trim().toLowerCase().replace(/\s+/g, " ");
+  if (nameUrlLookup[key]) return { url: nameUrlLookup[key], exact: true };
+  return { url: epSearchLink(name), exact: false };
+}
+
+let teams = {};
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], next = text[i + 1];
+    if (inQuotes) {
+      if (c === '"' && next === '"') { field += '"'; i++; }
+      else if (c === '"') { inQuotes = false; }
+      else { field += c; }
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\r') { /* skip */ }
+      else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+      else { field += c; }
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(v => v !== ''));
+}
+
+function parsePlayer(cell) {
+  const trimmed = cell.trim();
+  const m = trimmed.match(/^(.*)\s+([LR])$/);
+  if (m) return { name: m[1].trim(), shoots: m[2] };
+  return { name: trimmed, shoots: null };
+}
+
+function nearestLabel(col, sortedCols) {
+  let label = null;
+  for (const [c, lab] of sortedCols) {
+    if (c <= col) label = lab;
+    else break;
+  }
+  return label;
+}
+
+function parseTeamGrid(teamName, rows) {
+  let fwdHeader = null, defHeader = null, gHeader = null;
+  const ncols = Math.max(...rows.map(r => r.length));
+
+  for (let r = 0; r < rows.length; r++) {
+    const vals = rows[r].map(v => (v || '').trim());
+    if (vals.includes('LW') && vals.includes('RW')) fwdHeader = r;
+    if (vals.includes('LD') && vals.includes('RD')) defHeader = r;
+    if (defHeader !== null && r > defHeader && vals.filter(v => v === 'G').length === 1) gHeader = r;
+  }
+  if (fwdHeader === null || defHeader === null || gHeader === null) {
+    throw new Error("Could not find position headers for " + teamName);
+  }
+
+  const fwdRow = rows[fwdHeader].map(v => (v || '').trim());
+  const defRow = rows[defHeader].map(v => (v || '').trim());
+  const gRow = rows[gHeader].map(v => (v || '').trim());
+
+  const fwdCols = [];
+  fwdRow.forEach((v, c) => { if (['LW', 'C', 'RW'].includes(v)) fwdCols.push([c, v]); });
+  const defCols = [];
+  defRow.forEach((v, c) => { if (['LD', 'RD'].includes(v)) defCols.push([c, v]); });
+  const gCol = gRow.findIndex(v => v === 'G');
+
+  const forwards = { LW: [], C: [], RW: [] };
+  for (let r = fwdHeader + 1; r < defHeader; r++) {
+    const row = rows[r] || [];
+    for (let c = 0; c < ncols; c++) {
+      const val = (row[c] || '').trim();
+      if (val) {
+        const lab = nearestLabel(c, fwdCols);
+        if (lab) forwards[lab].push(parsePlayer(val));
+      }
+    }
+  }
+
+  const defense = { LD: [], RD: [] };
+  for (let r = defHeader + 1; r < gHeader; r++) {
+    const row = rows[r] || [];
+    for (let c = 0; c < ncols; c++) {
+      const val = (row[c] || '').trim();
+      if (val) {
+        const lab = nearestLabel(c, defCols);
+        if (lab) defense[lab].push(parsePlayer(val));
+      }
+    }
+  }
+
+  const goalies = [];
+  let r = gHeader + 1;
+  while (r < rows.length && rows[r] && (rows[r][gCol] || '').trim()) {
+    goalies.push(parsePlayer(rows[r][gCol]));
+    r++;
+  }
+
+  // attach EP links
+  ['LW', 'C', 'RW'].forEach(pos => {
+    forwards[pos] = forwards[pos].map(p => Object.assign(p, lookupUrl(teamName, p.name)));
+  });
+  ['LD', 'RD'].forEach(pos => {
+    defense[pos] = defense[pos].map(p => Object.assign(p, lookupUrl(teamName, p.name)));
+  });
+  const goaliesLinked = goalies.map(p => Object.assign(p, lookupUrl(teamName, p.name)));
+
+  return { forwards, defense, goalies: goaliesLinked };
+}
+
+function gvizTableToRows(table) {
+  return table.rows.map(row =>
+    row.c.map(cell => (cell && cell.v !== null && cell.v !== undefined) ? String(cell.v) : '')
+  );
+}
+
+let jsonpCounter = 0;
+
+function loadSheetViaJSONP(sheetName) {
+  return new Promise((resolve, reject) => {
+    const cbName = 'gvizCb_' + (jsonpCounter++) + '_' + Math.random().toString(36).slice(2, 8);
+    const timeoutId = setTimeout(() => {
+      cleanup();
+      reject(new Error(sheetName + ': timed out loading (check sharing is "Anyone with the link")'));
+    }, 15000);
+
+    function cleanup() {
+      clearTimeout(timeoutId);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    window[cbName] = function (resp) {
+      cleanup();
+      if (!resp || resp.status === 'error') {
+        const msg = (resp && resp.errors && resp.errors[0] && resp.errors[0].detailed_message) || 'unknown error';
+        reject(new Error(sheetName + ': ' + msg + ' (check the tab is named exactly "' + sheetName + '")'));
+        return;
+      }
+      resolve(gvizTableToRows(resp.table));
+    };
+
+    const script = document.createElement('script');
+    script.src = 'https://docs.google.com/spreadsheets/d/' + SPREADSHEET_ID +
+      '/gviz/tq?tqx=out:json;responseHandler:' + cbName +
+      '&sheet=' + encodeURIComponent(sheetName);
+    script.onerror = () => {
+      cleanup();
+      reject(new Error(sheetName + ': failed to load (check spreadsheet sharing is set to "Anyone with the link")'));
+    };
+    document.head.appendChild(script);
+  });
+}
+
+async function loadTeams() {
+  const statusEl = document.getElementById('loadStatus');
+  try {
+    const results = await Promise.all(TEAM_NAMES.map(async (name) => {
+      const rows = await loadSheetViaJSONP(name);
+      return [name, parseTeamGrid(name, rows)];
+    }));
+    teams = Object.fromEntries(results);
+    statusEl.style.display = 'none';
+    initApp();
+  } catch (err) {
+    statusEl.textContent = 'Could not load live roster data (' + err.message + ').';
+    statusEl.style.color = 'var(--red)';
+  }
+}
+
+function initApp() {
+const select = document.getElementById('teamSelect');
+Object.keys(teams).forEach(name => {
+  const opt = document.createElement('option');
+  opt.value = name;
+  opt.textContent = name;
+  select.appendChild(opt);
+});
+
+function playerRow(p, i) {
+  const shoots = p.shoots ? `<span class="shoots">${p.shoots}</span>` : '';
+  const cls = p.exact ? '' : ' class="unverified"';
+  const name = `<a href="${p.url}" target="_blank" rel="noopener"${cls}>${p.name}</a>`;
+  return `<div class="player" data-key="${p.name.toLowerCase()}"><span><span class="rank">${i + 1}</span>${name}</span>${shoots}</div>`;
+}
+
+function render(name) {
+  const t = teams[name];
+  const maxRows = Math.max(t.forwards.LW.length, t.forwards.C.length, t.forwards.RW.length);
+  let forwardRows = '';
+  for (let i = 0; i < maxRows; i++) {
+    forwardRows += `<div class="line">
+      <div>${t.forwards.LW[i] ? playerRow(t.forwards.LW[i], i) : ''}</div>
+      <div>${t.forwards.C[i] ? playerRow(t.forwards.C[i], i) : ''}</div>
+      <div>${t.forwards.RW[i] ? playerRow(t.forwards.RW[i], i) : ''}</div>
+    </div>`;
+  }
+
+  const maxD = Math.max(t.defense.LD.length, t.defense.RD.length);
+  let defenseRows = '';
+  for (let i = 0; i < maxD; i++) {
+    defenseRows += `<div class="d-line">
+      <div>${t.defense.LD[i] ? playerRow(t.defense.LD[i], i) : ''}</div>
+      <div>${t.defense.RD[i] ? playerRow(t.defense.RD[i], i) : ''}</div>
+    </div>`;
+  }
+
+  const goalies = t.goalies.map((g, i) => {
+    const cls = g.exact ? '' : ' class="unverified"';
+    return `<div class="goalie" data-key="${g.name.toLowerCase()}"><span class="rank">${i + 1}</span> <a href="${g.url}" target="_blank" rel="noopener"${cls}>${g.name}</a></div>`;
+  }).join('');
+
+  document.getElementById('chart').innerHTML = `
+    <div class="team-name">${name}</div>
+    <div class="line pos-col">
+      <div class="pos-col"><h3>LW</h3></div>
+      <div class="pos-col"><h3>C</h3></div>
+      <div class="pos-col"><h3>RW</h3></div>
+    </div>
+    ${forwardRows}
+    <div class="row-label">Defense</div>
+    <div class="d-line pos-col">
+      <div class="pos-col"><h3>LD</h3></div>
+      <div class="pos-col"><h3>RD</h3></div>
+    </div>
+    ${defenseRows}
+    <div class="row-label">Goaltenders</div>
+    <div class="g-line">${goalies}</div>
+  `;
+}
+
+select.addEventListener('change', () => render(select.value));
+render(Object.keys(teams)[0]);
+
+// ---- Compare mode ----
+const modeSingle = document.getElementById('modeSingle');
+const modeCompare = document.getElementById('modeCompare');
+const compareSelects = document.getElementById('compareSelects');
+const compareChartEl = document.getElementById('compareChart');
+const chartEl = document.getElementById('chart');
+const teamSelectA = document.getElementById('teamSelectA');
+const teamSelectB = document.getElementById('teamSelectB');
+const teamNames = Object.keys(teams);
+
+teamNames.forEach(name => {
+  const optA = document.createElement('option');
+  optA.value = name; optA.textContent = name;
+  teamSelectA.appendChild(optA);
+  const optB = document.createElement('option');
+  optB.value = name; optB.textContent = name;
+  teamSelectB.appendChild(optB);
+});
+teamSelectB.value = teamNames[1] || teamNames[0];
+
+const teamColors = {
+  "Barrie Colts": "#00539B",
+  "Brampton Steelheads": "#00857D",
+  "Brantford Bulldogs": "#1A1A1A",
+  "Erie Otters": "#002E5D",
+  "Flint Firebirds": "#E2601C",
+  "Guelph Storm": "#862633",
+  "Kingston Frontenacs": "#002F6C",
+  "Kitchener Rangers": "#003DA5",
+  "London Knights": "#046A38",
+  "Niagara Icedogs": "#C8102E",
+  "North Bay Battalion": "#7A1F2B",
+  "Oshawa Generals": "#00543C",
+  "Ottawa 67's": "#ED1C24",
+  "Owen Sound Attack": "#002D62",
+  "Peterborough Petes": "#8B2942",
+  "Saginaw Spirit": "#4B2E83",
+  "Sarnia Sting": "#E2761C",
+  "Soo Greyhounds": "#A6192E",
+  "Sudbury Wolves": "#00539F",
+  "Windsor Spitfires": "#8A1538"
+};
+
+const posIcons = {
+  forward: '<svg viewBox="0 0 24 24"><path d="M4 20 L17 5 M17 5 L21 5 M21 5 L21 9"/></svg>',
+  defense: '<svg viewBox="0 0 24 24"><path d="M12 3 L20 6 V11 C20 16 16.5 19.5 12 21 C7.5 19.5 4 16 4 11 V6 Z"/></svg>',
+  goalie: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4 V20 M4 12 H20"/></svg>'
+};
+function posGroup(posCode) {
+  if (posCode === 'LD' || posCode === 'RD') return 'defense';
+  if (posCode === 'G') return 'goalie';
+  return 'forward';
+}
+
+function compareCell(p, side) {
+  if (!p) return `<div class="compare-cell empty ${side}">—</div>`;
+  const cls = p.exact ? '' : ' unverified';
+  return `<div class="compare-cell ${side}"><a href="${p.url}" target="_blank" rel="noopener" class="${cls.trim()}">${p.name}</a></div>`;
+}
+
+function compareRow(posCode, rank, left, right, shade) {
+  const icon = posIcons[posGroup(posCode)];
+  return `<div class="compare-row" style="--line-shade:${shade || 'transparent'}">
+    ${compareCell(left, 'left')}
+    <div class="compare-vs"><span class="compare-pos">${icon}${posCode}${rank}</span></div>
+    ${compareCell(right, 'right')}
+  </div>`;
+}
+
+function renderCompare() {
+  const aName = teamSelectA.value, bName = teamSelectB.value;
+  const a = teams[aName];
+  const b = teams[bName];
+  const colorA = teamColors[aName] || 'var(--navy)';
+  const colorB = teamColors[bName] || 'var(--navy)';
+
+  const positions = [
+    ['LW', a.forwards.LW, b.forwards.LW], ['C', a.forwards.C, b.forwards.C], ['RW', a.forwards.RW, b.forwards.RW],
+    ['LD', a.defense.LD, b.defense.LD], ['RD', a.defense.RD, b.defense.RD], ['G', a.goalies, b.goalies]
+  ];
+  let aWins = 0, bWins = 0, ties = 0;
+  positions.forEach(([, la, lb]) => {
+    if (la.length > lb.length) aWins++;
+    else if (lb.length > la.length) bWins++;
+    else ties++;
+  });
+
+  let html = `<div class="compare-sticky">
+    <div class="compare-header">
+      <div class="th-team left" style="background:${colorA}">${aName}</div>
+      <div></div>
+      <div class="th-team right" style="background:${colorB}">${bName}</div>
+    </div>
+    <div class="compare-tally"><strong>${aName}</strong> deeper at ${aWins} · <strong>${bName}</strong> deeper at ${bWins} · ${ties} tied</div>
+  </div>
+  <div class="compare-body">`;
+
+  html += '<div class="compare-section-label">Forwards</div>';
+  ['LW', 'C', 'RW'].forEach(pos => {
+    const aList = a.forwards[pos], bList = b.forwards[pos];
+    const maxLen = Math.max(aList.length, bList.length);
+    for (let i = 0; i < maxLen; i++) {
+      const shade = i % 2 === 0 ? 'var(--ice)' : 'transparent';
+      html += compareRow(pos, i + 1, aList[i], bList[i], shade);
+    }
+  });
+
+  html += '<div class="compare-section-label">Defense</div>';
+  ['LD', 'RD'].forEach(pos => {
+    const aList = a.defense[pos], bList = b.defense[pos];
+    const maxLen = Math.max(aList.length, bList.length);
+    for (let i = 0; i < maxLen; i++) {
+      const shade = i % 2 === 0 ? 'var(--ice)' : 'transparent';
+      html += compareRow(pos, i + 1, aList[i], bList[i], shade);
+    }
+  });
+
+  html += '<div class="compare-section-label">Goaltenders</div>';
+  const maxG = Math.max(a.goalies.length, b.goalies.length);
+  for (let i = 0; i < maxG; i++) {
+    const shade = i % 2 === 0 ? 'var(--ice)' : 'transparent';
+    html += compareRow('G', i + 1, a.goalies[i], b.goalies[i], shade);
+  }
+
+  html += '</div>';
+  compareChartEl.innerHTML = html;
+}
+
+function setMode(mode) {
+  if (mode === 'compare') {
+    modeSingle.classList.remove('active');
+    modeCompare.classList.add('active');
+    select.style.display = 'none';
+    compareSelects.style.display = 'flex';
+    chartEl.style.display = 'none';
+    compareChartEl.style.display = 'block';
+    renderCompare();
+  } else {
+    modeCompare.classList.remove('active');
+    modeSingle.classList.add('active');
+    select.style.display = '';
+    compareSelects.style.display = 'none';
+    chartEl.style.display = 'block';
+    compareChartEl.style.display = 'none';
+  }
+}
+
+modeSingle.addEventListener('click', () => setMode('single'));
+modeCompare.addEventListener('click', () => setMode('compare'));
+teamSelectA.addEventListener('change', renderCompare);
+teamSelectB.addEventListener('change', renderCompare);
+
+// ---- Player search across all teams ----
+const searchIndex = [];
+Object.entries(teams).forEach(([teamName, t]) => {
+  ['LW', 'C', 'RW'].forEach(pos => {
+    t.forwards[pos].forEach(p => searchIndex.push({ name: p.name, team: teamName, pos, url: p.url }));
+  });
+  ['LD', 'RD'].forEach(pos => {
+    t.defense[pos].forEach(p => searchIndex.push({ name: p.name, team: teamName, pos, url: p.url }));
+  });
+  t.goalies.forEach(p => searchIndex.push({ name: p.name, team: teamName, pos: 'G', url: p.url }));
+});
+
+const searchInput = document.getElementById('playerSearch');
+const searchResults = document.getElementById('searchResults');
+let activeIndex = -1;
+let currentMatches = [];
+
+function renderResults(matches) {
+  currentMatches = matches;
+  activeIndex = -1;
+  if (matches.length === 0) {
+    searchResults.innerHTML = '<div class="search-empty">No players found</div>';
+  } else {
+    searchResults.innerHTML = matches.slice(0, 12).map((m, i) =>
+      `<div class="search-result" data-idx="${i}">
+        <span class="sr-name">${m.name}</span>
+        <span class="sr-meta">${m.pos} · ${m.team}</span>
+      </div>`
+    ).join('');
+  }
+  searchResults.classList.add('open');
+}
+
+function selectMatch(m) {
+  setMode('single');
+  select.value = m.team;
+  render(m.team);
+  searchResults.classList.remove('open');
+  searchInput.value = '';
+  setTimeout(() => {
+    const row = document.querySelector(`#chart [data-key="${m.name.toLowerCase()}"]`);
+    if (row) {
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      row.classList.add('highlighted');
+      setTimeout(() => row.classList.remove('highlighted'), 1600);
+    }
+  }, 50);
+}
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (q.length === 0) {
+    searchResults.classList.remove('open');
+    return;
+  }
+  const matches = searchIndex.filter(m => m.name.toLowerCase().includes(q));
+  renderResults(matches);
+});
+
+searchInput.addEventListener('focus', () => {
+  if (searchInput.value.trim().length > 0) searchResults.classList.add('open');
+});
+
+searchInput.addEventListener('keydown', (e) => {
+  const items = searchResults.querySelectorAll('.search-result');
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    activeIndex = Math.min(activeIndex + 1, items.length - 1);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    activeIndex = Math.max(activeIndex - 1, 0);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (activeIndex >= 0 && currentMatches[activeIndex]) selectMatch(currentMatches[activeIndex]);
+    return;
+  } else if (e.key === 'Escape') {
+    searchResults.classList.remove('open');
+    return;
+  } else {
+    return;
+  }
+  items.forEach((el, i) => el.classList.toggle('active', i === activeIndex));
+  if (items[activeIndex]) items[activeIndex].scrollIntoView({ block: 'nearest' });
+});
+
+searchResults.addEventListener('click', (e) => {
+  const el = e.target.closest('.search-result');
+  if (el) selectMatch(currentMatches[parseInt(el.dataset.idx, 10)]);
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.search-wrap')) searchResults.classList.remove('open');
+});
+
+
+}
+
+loadTeams();
+</script>
+</body>
+</html>
